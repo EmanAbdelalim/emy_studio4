@@ -1,0 +1,32 @@
+/* Home, Shop and Product pages (filter, search, colors, sizes, reviews) */
+
+V.home = function(){
+  var cs=[0,1,2].map(function(i){ var im=["bunny-pink-strawberry","keychain-cows-group","pipecleaner-bouquet-blue-pink"][i]; return '<div onclick="goCat('+i+')"><img src="img/'+im+'.jpg" alt="">'+CATS[i]+'</div>'; }).join("");
+  function sec(t,f){ var l=P.filter(f); return l.length?'<sec><div class="w"><div class="row"><h2>'+t+'</h2><a href="#shop">View all</a></div><div class="grid">'+l.map(card).join("")+'</div></div></sec>':''; }
+  return '<div class="hero"><div style="opacity:.8">handmade in small batches</div><h1>Little Things, Made with Care</h1><p>Emy Studio makes plushies, keychains, pipe-cleaner bouquets and custom gifts, each stitched and shaped by hand for someone you love.</p><a class="btn wh" href="#shop">Shop Now</a><a class="btn ow" href="#custom">Custom Orders</a></div><sec><div class="w"><h2 style="text-align:center">Shop by Category</h2><div class="cats">'+cs+'</div></div></sec>'+sec("New Arrivals",function(p){return p.b=="New";})+sec("Best Sellers",function(p){return p.b=="Best Seller";})+sec("Offers",function(p){return p.b=="Offer";});
+};
+V.shop = function(){
+  var side=['All products'].concat(CATS).map(function(c,i){ return '<a onclick="goCat('+(i-1)+')">'+((cat==i-1)?'☑ ':'☐ ')+c+'</a>'; }).join("");
+  var t=cat<0?"The Collection":CATS[cat];
+  return head(t,cat<0?"Plushies, flowers and keepsakes, each made by hand.":"Handmade pieces from this collection.",'<a href="#home">Home</a> / Shop'+(cat<0?'':' / '+CATS[cat]))+'<div class="w"><sec><div class="shop"><div class="side"><b>Categories</b><br><br>'+side+'</div><div><div class="tools"><input id="q" placeholder="Search the collection" value="'+esc(query)+'" oninput="query=this.value;drawGrid()"><select onchange="sort=this.value;drawGrid()"><option value="f">Sort: Featured</option><option value="l">Price: low to high</option><option value="h">Price: high to low</option></select></div><div class="grid" id="g"></div></div></div></sec></div>';
+};
+function drawGrid(){
+  var l=P.filter(function(p){ return (cat<0||p.c==cat)&&p.n.toLowerCase().indexOf(query.toLowerCase())!=-1; });
+  if(sort=="l") l.sort(function(a,b){return a.p-b.p;}); if(sort=="h") l.sort(function(a,b){return b.p-a.p;});
+  $("g").innerHTML=l.length?l.map(card).join(""):'<p>No pieces match your search.</p>';
+}
+function goCat(i){ cat=i; query=""; if(location.hash=="#shop") route(); else location.hash="shop"; }
+V.product = function(id){
+  var p=pid(id); if(!p) return V.shop();
+  qty=1; selCol=p.col?Object.keys(p.col)[0]:""; selSize=p.size?p.size[0]:"";
+  var cols=p.col?'<label>Available colors</label>'+Object.keys(p.col).map(function(c){ return '<span class="chip'+(c==selCol?' s':'')+'" onclick="pickCol(\''+p.id+'\',\''+c+'\')"><span class="sw" style="background:'+HEX[c]+'"></span>'+c+'</span>'; }).join(""):'';
+  var sz=p.size?'<label>Size</label>'+p.size.map(function(s){ return '<span class="chip'+(s==selSize?' s':'')+'" onclick="pickSize(this,\''+s+'\')">'+s+'</span>'; }).join(""):'';
+  var more=P.filter(function(x){return x.c==p.c&&x.id!=p.id;}).slice(0,3).map(card).join("");
+  return '<div class="w"><div class="crumb" style="padding:20px 0 10px"><a href="#home">Home</a> / <a href="#shop">Shop</a> / '+CATS[p.c]+' / '+esc(p.n)+'</div><div class="two"><div><img id="pimg" src="img/'+p.img+'.jpg" alt="'+esc(p.n)+'" style="width:100%;border-radius:16px"></div><div><div class="crumb">'+CATS[p.c]+'</div><h1 style="font-size:40px">'+esc(p.n)+'</h1><div class="serif" style="font-size:20px">'+(p.old?'<span class="old">'+egp(p.old)+'</span>':'')+egp(p.p)+'</div><p>'+esc(p.d)+'</p>'+cols+sz+'<div style="margin-top:14px"><span class="qty"><b onclick="chq(-1)">−</b><span id="qv">1</span><b onclick="chq(1)">+</b></span> <button class="btn" style="padding:12px 50px" onclick="addDetail(\''+p.id+'\')">Add to Cart</button></div><p id="added" class="good"></p><p style="color:#7a5aa6">'+(p.mo?'Made to order · ships within 3 days':'Ready to ship')+'</p></div></div><h2 style="margin-top:34px">Product Details</h2><table><tr><td class="crumb">Material</td><td>'+p.mat+'</td></tr><tr><td class="crumb">Height</td><td>'+p.h+'</td></tr><tr><td class="crumb">Handmade notes</td><td>Each piece is made individually, so tiny differences are part of its charm.</td></tr><tr><td class="crumb">Care instructions</td><td>Spot clean gently with mild soap and cool water. Air dry away from direct heat.</td></tr></table><h2 style="margin-top:34px">Customer Reviews</h2><div class="two"><div id="revs"></div><div class="panel"><h3>Write a review</h3><div id="st"></div><label>Your name</label><input id="rn"><label>Your review</label><textarea id="rt" rows="3"></textarea><p id="rm" class="err"></p><button class="btn" onclick="addRev(\''+p.id+'\')">Submit Review</button></div></div>'+(more?'<h2 style="margin-top:34px">More from '+CATS[p.c]+'</h2><div class="grid">'+more+'</div>':'')+'</div>';
+};
+function drawStars(){ var s=""; for(var i=1;i<=5;i++) s+='<span class="star" onclick="stars='+i+';drawStars()">'+(i<=stars?"★":"☆")+'</span>'; if($("st")) $("st").innerHTML=s; }
+function drawRevs(id){ var r=ld("rev_"+id,[]); $("revs").innerHTML=r.length?r.map(function(x){ return '<div class="panel" style="background:var(--mau)"><span style="color:#c9a227">'+"★".repeat(x.s)+"☆".repeat(5-x.s)+'</span> <b>'+esc(x.n)+'</b><br>'+esc(x.t)+'</div>'; }).join(""):'<div class="panel" style="background:var(--mau)">No reviews yet. Be the first to share what you loved.</div>'; }
+function addRev(id){ var n=$("rn").value, t=$("rt").value; if(n.length<2||t.length<3){ $("rm").innerHTML="Please add your name and a short review."; return; } var r=ld("rev_"+id,[]); r.unshift({n:n,t:t,s:stars}); sv("rev_"+id,r); $("rn").value=""; $("rt").value=""; $("rm").innerHTML=""; drawRevs(id); }
+function pickCol(id,c){ var p=pid(id); selCol=c; $("pimg").src="img/"+p.col[c]+".jpg"; var cs=document.getElementsByClassName("chip"); for(var i=0;i<cs.length;i++){ if(cs[i].onclick&&cs[i].innerText.trim()==c) cs[i].className="chip s"; else if(cs[i].innerText.trim() in HEX) cs[i].className="chip"; } }
+function pickSize(el,s){ selSize=s; var sib=el.parentNode.getElementsByClassName("chip"); for(var i=0;i<sib.length;i++){ if(["Small","Medium","Large"].indexOf(sib[i].innerText)!=-1) sib[i].className="chip"; } el.className="chip s"; }
+function chq(d){ qty=Math.max(1,qty+d); $("qv").innerHTML=qty; }
